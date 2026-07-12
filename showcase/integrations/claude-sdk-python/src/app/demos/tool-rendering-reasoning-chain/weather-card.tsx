@@ -41,7 +41,7 @@ export function WeatherCard({
             </p>
           </div>
           <div className="text-4xl leading-none" aria-hidden>
-            {loading ? "..." : ""}
+            {loading ? "..." : conditionsEmoji(conditions)}
           </div>
         </div>
 
@@ -74,4 +74,14 @@ export function WeatherCard({
       </div>
     </div>
   );
+}
+
+function conditionsEmoji(conditions?: string): string {
+  if (!conditions) return "";
+  const c = conditions.toLowerCase();
+  if (c.includes("sun") || c.includes("clear")) return "sun";
+  if (c.includes("rain") || c.includes("storm")) return "rain";
+  if (c.includes("cloud")) return "cloud";
+  if (c.includes("snow")) return "snow";
+  return "";
 }
