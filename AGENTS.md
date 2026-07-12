@@ -68,3 +68,13 @@ Before editing anything that looks like product docs, read [Documentation](.clau
 - [Workflow & Process](.claude/docs/workflow.md) — when to plan, when to fix autonomously, verification, self-improvement loop, this should be your default mindset when working on any task
 - [Git & PRs](.claude/docs/git.md) — worktree workflow, branching, creating PRs
 - [Documentation](.claude/docs/documentation.md) — where to author docs (CopilotKit → shell-docs; AG-UI → upstream); `docs/` is retired
+
+## Cursor Cloud specific instructions
+
+Node 22 (`.nvmrc`) and pnpm 10.33.4 are preinstalled; the startup update script runs `pnpm install --ignore-scripts` + `pnpm rebuild better-sqlite3`, so dependencies are already present when a session starts.
+
+- **`lefthook install` fails on a normal `pnpm install` here — this is expected and harmless.** The repo's `prepare` script runs `lefthook install`, which refuses because Cursor sets git `core.hooksPath` to its own agent-hooks dir. Dependencies still install fine. If you need to reinstall deps during a session, use `pnpm install --ignore-scripts` (clean exit); git hooks are intentionally not installed in the cloud VM.
+- **Build packages before running examples/showcase apps.** Examples consume the libraries via `workspace:*`, so run `pnpm build` (Nx builds all `packages/**`) at least once after a dependency change; otherwise example imports resolve to stale/missing `dist`. Standard tasks: `pnpm build`, `pnpm test`, `pnpm lint` (oxlint — warnings are expected, only errors fail), `pnpm check-format` (oxfmt). Always go through `nx`/root scripts, never the underlying tooling directly.
+- **Fastest end-to-end app: `pnpm demo:react` → http://localhost:3000.** It's a single Next.js process (`examples/v2/react/demo`) that embeds the runtime as API routes (`/api/copilotkit`) with a `BuiltInAgent` + in-memory runner — no separate backend needed. `GET /api/copilotkit` returning 404 is normal (the endpoint expects specific sub-paths / POST).
+- **The demo needs an LLM API key**, auto-selected by env var in priority order `OPENROUTER_API_KEY` → `OPENAI_API_KEY` → `ANTHROPIC_API_KEY` → `GOOGLE_API_KEY` (see `examples/v2/react/demo/src/app/api/copilotkit/[[...slug]]/route.ts`). `OPENAI_API_KEY`/`ANTHROPIC_API_KEY` are present in the cloud env, so the chat works out of the box.
+- Other runnable entry points: `pnpm storybook` (no LLM key needed), `pnpm demo:angular` (frontend + separate `demo-server`), `pnpm demo:vue`, `pnpm docs`.
